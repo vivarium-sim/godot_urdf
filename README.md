@@ -1,6 +1,8 @@
 # Godot URDF Addon
 URDF parser for Godot 4.6 using the native XML-parser.
 
+Based on Godot URDF by [@askarkg12](https://github.com/askarkg12), [BSD-3 license](https://github.com/askarkg12/godot_urdf/blob/main/LICENSE): https://github.com/askarkg12/godot_urdf/
+
 ## Features / Usage
 Simply Drag-and-Drop URDF-files in your Godot scene, visuals and collisions will be generated automatically. Alternatively you can attach the urdf_loader.gd-script to a Node3D and the robots nodes will be created at its children, so you can easily modify/extend your robot.
 
