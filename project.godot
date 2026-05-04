@@ -11,9 +11,8 @@ config_version=5
 [application]
 
 config/name="godot_urdf"
-config/description="A Godot/GDScript addon to import/export STL CAD files."
+config/description="A Godot/GDScript addon to import URDF files."
 config/version="1.0"
-run/main_scene="uid://7m4vcj5xg7lb"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
