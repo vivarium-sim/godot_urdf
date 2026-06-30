@@ -1,5 +1,5 @@
 # Godot URDF Addon
-URDF parser for Godot 4.6 using the native XML-parser.
+URDF parser for Godot 4+ using the native XML-parser.
 
 Based on Godot URDF by [@askarkg12](https://github.com/askarkg12), [BSD-3 license](https://github.com/askarkg12/godot_urdf/blob/main/LICENSE): https://github.com/askarkg12/godot_urdf/
 
