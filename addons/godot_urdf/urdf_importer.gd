@@ -15,7 +15,20 @@ func _get_save_extension() -> String:
 	return "tscn"
 	
 func _get_import_options(_path: String, _preset_index: int) -> Array[Dictionary]:
-	return []
+	return [
+		{
+			"name": "package_folder",
+			"default_value": "res://urdf",
+			"property_hint": PROPERTY_HINT_GLOBAL_DIR,
+			"hint_string": ""
+		},
+		{
+			"name": "scale",
+			"default_value": 0.001,
+			"property_hint": PROPERTY_HINT_NONE,
+			"hint_string": ""
+		},
+	]
 	
 func _get_import_order() -> int:
 	return 0
@@ -30,28 +43,24 @@ func _get_preset_name(_preset_index: int) -> String:
 	return "Default preset"
 	
 func _get_option_visibility(_path: String, _option_name: StringName, _options: Dictionary) -> bool:
-	return false
+	return true
 	
 func _get_priority() -> float:
 	return 1.0
 
 func _import(
-		source_file: String, save_path: String, _options: Dictionary,
+		source_file: String, save_path: String, options: Dictionary,
 		_platform_variants: Array[String], _gen_files: Array[String]) -> Error:
 	var scene = PackedScene.new()
 	var urdf_parser = URDFXMLParser.new()
 
 	# Create a new directory for the imported scene
 	# Get filename without extension
-	var basename = source_file.get_basename()
+	var basename= source_file.get_basename()
 	var source_dir_result = DirAccess.make_dir_recursive_absolute(basename)
 	if source_dir_result != OK:
 		push_error("Failed to create import directory: ", basename)
 		return source_dir_result
-	
-	var options: Dictionary = URDFUtils.get_urdf_config(basename)
-	URDFUtils.apply_defaults(options)
-
 	var robot_node = urdf_parser.as_node3d(
 		source_file, options, null, null)
 	# robot_node.owner = scene
