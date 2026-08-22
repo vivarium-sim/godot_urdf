@@ -49,9 +49,9 @@ func set_ui_state(state: String):
 		message_label.hide()
 		main_content.show()
 	elif state == "missing_urdf":
-		_show_message("GodotRobot selected, but its 'urdf' property is empty.")
+		_show_message("GodotURDFRobot selected, but its 'urdf' property is empty.")
 	elif state == "hidden":
-		_show_message("Select a GodotRobot node in the scene to view its URDF tree.")
+		_show_message("Select a GodotURDFRobot node in the scene to view its URDF tree.")
 	else:
 		_show_message("Unknown state " + state)
 
@@ -80,7 +80,21 @@ func _add_tree_children(parent_item: TreeItem, link_name: String):
 	
 	var child_joints = current_robot.get_child_joints(link_name)
 	for joint in child_joints:
+		var theme = EditorInterface.get_editor_theme()
 		var joint_item = tree.create_item(link_item)
+		if joint.type == "revolute":
+			joint_item.set_icon(
+				0, get_theme_icon("RotateRight", "EditorIcons"))
+		elif joint.type == "fixed":
+			joint_item.set_icon(
+				0, get_theme_icon("Anchor", "EditorIcons"))
+		elif joint.type == "continuous":
+			joint_item.set_icon(
+				0, get_theme_icon("Node", "EditorIcons"))
+		else:
+			joint_item.set_icon(
+				0, get_theme_icon("ImportFail", "EditorIcons"))
+			push_error("Unknown joint type " + joint.type)
 		joint_item.set_text(0, " " + joint.name)
 		joint_item.set_metadata(0, joint) 
 		_add_tree_children(joint_item, joint.child)

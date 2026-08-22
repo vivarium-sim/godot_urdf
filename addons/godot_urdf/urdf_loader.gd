@@ -17,22 +17,30 @@ extends Node3D
 @export var _rotation: Vector3 = Vector3(0, 0, 0)
 @export var _scale: float = 0.001
 
+@export_group("Physics")
+# If collider are missing we use the visual elements to create them
+@export var _create_collider_from_visual: bool = true
+
+# Only create static physic objects, no URDF6DOFJoint-instances
+@export var _static_only_physics: bool = false
+
+
 func _load_urdf():
 	for child in get_children():
-		if child is GodotRobot:
+		if child is GodotURDFRobot:
 			child.free()
 
 	if urdf_file_path.is_empty():
-		push_error("No URDF file selected!")
+		push_error("[URDF] No file selected!")
 		return
 
 	var parser = URDFXMLParser.new()
 
-	var options = {
-		"package_folder": package_folder,
-		"scale": _scale,
-		"create_physics": true
-	}
+	var options = URDFOptions.new()
+	options.package_folder = package_folder
+	options.scale = _scale
+	options.static_only_physics = _static_only_physics
+	options.create_collider_from_visual = _create_collider_from_visual
 
 	var _root = get_tree().edited_scene_root
 
@@ -43,6 +51,6 @@ func _load_urdf():
 		robot_node.set_position(_position)
 		robot_node.set_rotation(_rotation / 180 * PI)
 
-		print("Robot loaded successfully!")
+		print("[URDF] Robot loaded successfully!")
 	else:
-		push_error("Failed to load robot node.")
+		push_error("[URDF] Failed to load robot node.")

@@ -12,12 +12,11 @@ func _enter_tree() -> void:
 
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
 
-	# Check selection in case a GodotRobot is already selected
+	# Check selection in case a GodotURDFRobot is already selected
 	_on_selection_changed()
 
 func _exit_tree() -> void:
 	remove_import_plugin(godot_urdf)
-
 	EditorInterface.get_selection().selection_changed.disconnect(_on_selection_changed)
 	remove_control_from_docks(dock)
 	if dock:
@@ -25,22 +24,18 @@ func _exit_tree() -> void:
 
 func _on_selection_changed():
 	var selected_nodes = EditorInterface.get_selection().get_selected_nodes()
-	
-	var active_robot: GodotRobot = null
-	
+	var active_robot: GodotURDFRobot = null
 	if selected_nodes.size() > 0:
 		var current_node = selected_nodes[0]
-		
-		# Walk up the scene tree to find a GodotRobot parent
+		# Walk up the scene tree to find a GodotURDFRobot parent
 		while current_node != null:
-			if current_node is GodotRobot:
+			if current_node is GodotURDFRobot:
 				active_robot = current_node
 				break
 			current_node = current_node.get_parent()
-
 	if active_robot:
-		if active_robot.urdf != null:
-			dock.load_robot(active_robot.urdf)
+		if active_robot.urdf_robot != null:
+			dock.load_robot(active_robot.urdf_robot)
 			dock.set_ui_state("active")
 		else:
 			dock.set_ui_state("missing_urdf")

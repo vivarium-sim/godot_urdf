@@ -61,8 +61,16 @@ func _import(
 	if source_dir_result != OK:
 		push_error("Failed to create import directory: ", basename)
 		return source_dir_result
+	var _options = URDFOptions.new()
+	_options.scale = options.get("scale", _options.scale)
+	_options.package_folder = options.get(
+		"package_folder", _options.package_folder)
+	_options.static_only_physics = options.get(
+		"static_physics", _options.static_only_physics)
+	_options.create_collider_from_visual = options.get(
+		"collider_from_visual", _options.create_collider_from_visual)
 	var robot_node = urdf_parser.as_node3d(
-		source_file, options, null, null)
+		source_file, _options, null, null)
 	# robot_node.owner = scene
 	scene.pack(robot_node)
 	var saved_path = save_path + "." + _get_save_extension()

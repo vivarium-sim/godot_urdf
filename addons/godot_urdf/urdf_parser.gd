@@ -1,41 +1,44 @@
 class_name URDFXMLParser
 extends XMLParser
 
-var resource_cache: Dictionary[String, Resource] = {}
-
 func as_node3d(
 		source_path: String,
-		options: Dictionary,
+		options: URDFOptions,
 		parent_node: Node3D,
-		owner_node: Node3D) -> GodotRobot:
+		owner_node: Node3D) -> GodotURDFRobot:
 	var start_time = Time.get_ticks_msec()
 	var robot: URDFRobot = parse(source_path)
 	if source_path.begins_with("uid://"):
 		var id = ResourceUID.text_to_id(source_path)
 		source_path = ResourceUID.get_id_path(id)
-	print("parsing " + source_path)
+	print("[URDF] Parsing " + source_path)
 	if not robot:
-		push_error("No URDFRobot given")
+		push_error("[URDF] No URDFRobot given")
 		return null
 
 	# Note that we have one root node that we will use to represent the URDF
 	# tree structure, the robots collision and visual elements
 	# are connected to this as well, NOT to their parents in the URDF
 	# structure!
-	var robot_node = GodotRobot.new()
-	robot_node.init_data(
+	var robot_node = GodotURDFRobot.new()
+	var success = robot_node.init_data(
 		robot, parent_node, owner_node, options, source_path)
 
 	var now = Time.get_ticks_msec()
 	var elapsed = (now - start_time) / 1000.0
-	print("Done generating robot, took:", elapsed)
+	if success:
+		print("[URDF] Done generating robot without errors, took:", elapsed)
+	else:
+		print(
+			"[URDF] Done but got errors during robot generation, took:",
+			elapsed)
 	return robot_node
 
 func parse(source_path: String) -> URDFRobot:
 	var parser = XMLParser.new()
 	var err = parser.open(source_path)
 	if err != OK:
-		push_error("Failed to open URDF file: " + source_path)
+		push_error("[URDF] Failed to open URDF file: " + source_path)
 		return null
 
 	var robot = URDFRobot.new()
@@ -46,7 +49,7 @@ func parse(source_path: String) -> URDFRobot:
 		if node_type == XMLParser.NODE_ELEMENT:
 			if parser.get_node_name() == "robot":
 				robot.name = parser.get_named_attribute_value_safe("name")
-				print("robot name: ", robot.name)
+				print("[URDF] robot name: ", robot.name)
 				parse_robot_children(parser, robot)
 	return robot
 
@@ -62,12 +65,16 @@ func parse_robot_children(parser: XMLParser, robot: URDFRobot) -> void:
 				"link":
 					robot.links.append(get_urdf_link(parser))
 				"joint":
-					robot.joints.append(get_urdf_joint(parser))
+					var joint = get_urdf_joint(parser)
+					joint.robot = robot
+					robot.joints.append(joint)
 				"material":
 					var material_name = parser.get_named_attribute_value_safe("name")
 					robot.materials[material_name] = parse_material_color(parser)
 				_:
-					push_error("Unsupported tag in robot: ", node_name)
+					push_warning(
+						"[URDF]" +
+						"Ignoring unsupported tag in robot: ", node_name)
 					parser.skip_section()
 
 		elif node_type == XMLParser.NODE_ELEMENT_END:
@@ -103,7 +110,7 @@ func get_urdf_joint(parser: XMLParser) -> URDFJoint:
 				"dynamics":
 					parse_joint_dynamics(parser, joint)
 				_:
-					push_error("Unsupported tag in joint: ", node_name)
+					push_error("[URDF] Unsupported tag in joint: ", node_name)
 					parser.skip_section()
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if node_name == "joint":
@@ -131,7 +138,7 @@ func get_urdf_link(parser: XMLParser) -> URDFLink:
 					link.inertial = get_link_inertial(parser)
 				_:
 					parser.skip_section()
-					push_error("Unsupported Tag in Link: ", node_type)
+					push_error("[URDF] Unsupported Tag in Link: ", node_type)
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if node_name == "link":
 				return link
@@ -158,7 +165,7 @@ func get_link_inertial(parser: XMLParser) -> URDFInertial:
 				"inertia":
 					inertial.inertia_tensor = parse_inertia(parser)
 				_:
-					push_error("Unsupported tag for inertial: ", node_name)
+					push_error("[URDF] Unsupported tag for inertial: ", node_name)
 					parser.skip_section()
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if node_name == "inertial":
@@ -174,8 +181,8 @@ func parse_inertia(parser: XMLParser) -> Dictionary:
 			inertia[attr_name] = float(attr_value)
 	return inertia
 
-func get_link_collider(parser: XMLParser) -> URDFCollider:
-	var collider = URDFCollider.new()
+func get_link_collider(parser: XMLParser) -> URDFGeometry:
+	var collider = URDFGeometry.new()
 
 	if parser.is_empty():
 		return collider
@@ -193,7 +200,7 @@ func get_link_collider(parser: XMLParser) -> URDFCollider:
 				"geometry":
 					parse_geometry(parser, collider, false)
 				_:
-					push_error("Unsupported collider for Link: ", node_name)
+					push_error("[URDF] Unsupported collider for Link: ", node_name)
 					parser.skip_section()
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if node_name == "collision":
@@ -223,7 +230,7 @@ func get_link_visual(parser: XMLParser) -> URDFVisual:
 					visual.material_name = parser.get_named_attribute_value_safe("name")
 					visual.material_color = parse_material_color(parser)
 				_:
-					push_error("Unsupported node for Visual link: ", node_name)
+					push_error("[URDF] Unsupported node for Visual link: ", node_name)
 					parser.skip_section()
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if node_name == "visual":
@@ -245,6 +252,7 @@ func _get_named_float(parser: XMLParser, name: String) -> float:
 func parse_joint_limit(parser: XMLParser, joint: URDFJoint) -> void:
 	joint.limit = URDFJoint.URDFLimit.new()
 	joint.limit.lower = _get_named_float(parser, "lower")
+	joint.value = max(0.0, joint.limit.lower)
 	joint.limit.upper = _get_named_float(parser, "upper")
 	joint.limit.effort = _get_named_float(parser, "effort")
 	joint.limit.velocity = _get_named_float(parser, "velocity")
@@ -270,34 +278,36 @@ func parse_geometry(
 			match node_name:
 				"box":
 					if is_visual: target_object.type = URDFVisual.Type.BOX
-					else: target_object.type = URDFCollider.Type.BOX
+					else: target_object.type = URDFGeometry.Type.BOX
 					
 					var size_split = parser.get_named_attribute_value_safe("size").split(" ", false)
 					if size_split.size() >= 3:
 						target_object.size = Vector3(
 							float(size_split[0]),
-							float(size_split[2]),
-							float(size_split[1])
+							float(size_split[1]),
+							float(size_split[2])
 						)
 				"cylinder":
 					if is_visual: target_object.type = URDFVisual.Type.CYLINDER
-					else: target_object.type = URDFCollider.Type.CYLINDER
+					else: target_object.type = URDFGeometry.Type.CYLINDER
 					
 					target_object.length = float(parser.get_named_attribute_value_safe("length"))
 					target_object.radius = float(parser.get_named_attribute_value_safe("radius"))
 				"sphere":
 					if is_visual: target_object.type = URDFVisual.Type.SPHERE
-					else: target_object.type = URDFCollider.Type.SPHERE
+					else: target_object.type = URDFGeometry.Type.SPHERE
 					
 					target_object.radius = float(parser.get_named_attribute_value_safe("radius"))
 				"mesh":
 					if is_visual: target_object.type = URDFVisual.Type.MESH
-					else: target_object.type = URDFCollider.Type.MESH
+					else: target_object.type = URDFGeometry.Type.MESH
 					
 					var filename = parser.get_named_attribute_value_safe("filename")
 					target_object.mesh_path = filename
 				_:
-					push_error("Unsupported geometry for visual in link properties: ", node_name)
+					push_error(
+						"[URDF] Unsupported geometry for visual" +
+						" in link properties: " + node_name)
 					parser.skip_section()
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if parser.get_node_name() == "geometry":

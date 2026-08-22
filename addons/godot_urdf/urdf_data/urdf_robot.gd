@@ -2,6 +2,8 @@
 class_name URDFRobot
 extends Resource
 
+signal joint_values_changed(joint)
+
 @export var name: String
 @export var links: Array[URDFLink] = []
 @export var joints: Array[URDFJoint] = []
@@ -23,11 +25,60 @@ func get_link(link_name: String) -> URDFLink:
 func get_root_links() -> Array[String]:
 	var roots: Array[String] = []
 	for link in links:
-		var has_parent = false
-		for joint in joints:
-			if joint.child == link.name:
-				has_parent = true
-				break
-		if not has_parent:
+		var parent = get_parent_joint(link.name)
+		if not parent:
 			roots.append(link.name)
 	return roots
+
+func get_parent_joint(link_name: String) -> URDFJoint:
+	for joint in joints:
+		if joint.child == link_name:
+			return joint
+	return null
+
+func dynamic_root(link_name: String) -> String:
+	# Get root links for fixed links so we can join them together.
+	var joint = get_parent_joint(link_name)
+	if joint == null or not joint.type == "fixed":
+		return link_name
+	return dynamic_root(joint.parent)
+
+
+func group_fixed_to_dynamics() -> Dictionary:
+	# Create groups of fixed links so we can add them to
+	# dynamic (revolute, continous or prismatic) links as children.
+	var groups := {}
+	for link in links:
+		var root = dynamic_root(link.name)
+		if not groups.has(root):
+			groups[root] = []
+		groups[root].append(link.name)
+	for root in groups.keys():
+		groups[root].erase(root)
+		groups[root].push_front(root)
+	return groups
+
+func fixed_offset(link_name: String) -> Transform3D:
+	var joint = get_parent_joint(link_name)
+	if joint == null or not joint.type == "fixed":
+		return Transform3D.IDENTITY
+	return fixed_offset(joint.parent) \
+		* URDFUtils.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
+
+
+func link_fk(link_name: String) -> Transform3D:
+	# get transform of link using forward kinematics
+	var joint = get_parent_joint(link_name)
+	if joint == null:
+		return Transform3D.IDENTITY
+
+	var parent_transform = link_fk(joint.parent) \
+		* URDFUtils.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
+	var value: float = joint.value
+	if value != 0.0:
+		if joint.type == "revolute" or joint.type == "continuous":
+			parent_transform.basis *= Basis(joint.godot_axis, value)
+		elif joint.type == "prismatic":
+			parent_transform.origin += parent_transform.basis * (
+				joint.godot_axis * value)
+	return parent_transform

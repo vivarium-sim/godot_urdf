@@ -15,7 +15,7 @@ You can see the addon in action in [this demo repository](https://github.com/bre
 The plugin has also been tested with a modified version of the Unitree G1 Humanoid and additional Robots by the [DFKI Robotics Innovation Center](https://dfki.de/robotics). Additional Demos will be provided soon.
 
 ## Technical details
-The collisions are represented as CollisionShape3D which are children of generated RigidBody3D, next to Generic6DOFJoint3D. This flattens the XML structure, so we also provide a custom dock that shows the original structure as tree.
+The collisions are represented as CollisionShape3D which are children of generated RigidBody3D, next to Hinges or 6DOFJoints. This flattens the XML structure, so we also provide a custom dock that shows the original structure as tree. Fixed frames will be grouped together so they can be moved together as one unit. There are different controller for controlling arms and mobile robots, take a look at the example projects.
 
 ## Screenshots / Examples
 ### Driving around
