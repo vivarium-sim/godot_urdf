@@ -8,12 +8,12 @@ func _ready() -> void:
 		push_warning("Joint panel: no robot assigned")
 		return
 
-	var scroll := ScrollContainer.new()
+	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	scroll.custom_minimum_size = Vector2(260, 400)
 	add_child(scroll)
 
-	var vbox := VBoxContainer.new()
+	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.custom_minimum_size = Vector2(240, 0)
 	scroll.add_child(vbox)
 
@@ -25,7 +25,7 @@ func _ready() -> void:
 
 
 func _add_position_slider(parent: Node, joint: URDFJoint) -> void:
-	var label := Label.new()
+	var label: Label = Label.new()
 	label.text = joint.name
 	parent.add_child(label)
 
