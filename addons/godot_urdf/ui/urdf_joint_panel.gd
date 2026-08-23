@@ -44,10 +44,10 @@ func _add_velocity_slider(parent: Node, joint: URDFJoint) -> void:
 	var slider: HSlider = _joint_slider(joint, 10)
 	slider.step = 0.1
 	parent.add_child(slider)
-	slider.value_changed.connect(func(v: float):
-		var hinge := _find_hinge(joint.name)
+	slider.value_changed.connect(func(velocity: float):
+		var hinge: URDFHingeJoint3D = _find_hinge(joint.name)
 		if hinge:
-			hinge.velocity_target = v)
+			hinge.velocity_target = velocity)
 
 
 func _joint_slider(joint: URDFJoint, default: float) -> HSlider:
