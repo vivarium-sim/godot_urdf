@@ -234,10 +234,10 @@ func _physics_process(delta: float) -> void:
 			var vmax = DEFAULT_VMAX
 			if joint.limit and joint.limit.velocity > 0.0:
 				vmax = joint.limit.velocity
-			var effort = DEFAULT_EFFORT
+			var effort_limit = DEFAULT_EFFORT
 			if joint.limit and joint.limit.effort > 0.0:
-				effort = joint.limit.effort
-			child.drive(joint.value, position_gain, vmax, effort, delta)
+				effort_limit = joint.limit.effort
+			child.drive(joint.value, position_gain, vmax, effort_limit, delta)
 
 func _find_joint(node: URDFHingeJoint3D) -> URDFJoint:
 	for j in urdf_robot.joints:
