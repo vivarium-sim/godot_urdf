@@ -83,7 +83,7 @@ func current_position() -> float:
 
 func drive(
 		target_position: float, gain: float,
-		vmax: float, effort: float, delta: float) -> void:
+		vmax: float, effort_limit: float, delta: float) -> void:
 	var velocity: float
 	if control_mode == ControlMode.VELOCITY:
 		velocity = clampf(velocity_target, -vmax, vmax)
@@ -99,4 +99,4 @@ func drive(
 			if flip_sign:
 				velocity = -velocity
 	self["motor/target_velocity"] = velocity
-	self["motor/max_impulse"] = effort * delta
+	self["motor/max_impulse"] = effort_limit * delta

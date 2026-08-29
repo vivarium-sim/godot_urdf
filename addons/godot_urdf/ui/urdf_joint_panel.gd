@@ -8,12 +8,12 @@ func _ready() -> void:
 		push_warning("Joint panel: no robot assigned")
 		return
 
-	var scroll := ScrollContainer.new()
+	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	scroll.custom_minimum_size = Vector2(260, 400)
 	add_child(scroll)
 
-	var vbox := VBoxContainer.new()
+	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.custom_minimum_size = Vector2(240, 0)
 	scroll.add_child(vbox)
 
@@ -25,7 +25,7 @@ func _ready() -> void:
 
 
 func _add_position_slider(parent: Node, joint: URDFJoint) -> void:
-	var label := Label.new()
+	var label: Label = Label.new()
 	label.text = joint.name
 	parent.add_child(label)
 
@@ -44,10 +44,10 @@ func _add_velocity_slider(parent: Node, joint: URDFJoint) -> void:
 	var slider: HSlider = _joint_slider(joint, 10)
 	slider.step = 0.1
 	parent.add_child(slider)
-	slider.value_changed.connect(func(v: float):
-		var hinge := _find_hinge(joint.name)
+	slider.value_changed.connect(func(velocity: float):
+		var hinge: URDFHingeJoint3D = _find_hinge(joint.name)
 		if hinge:
-			hinge.velocity_target = v)
+			hinge.velocity_target = velocity)
 
 
 func _joint_slider(joint: URDFJoint, default: float) -> HSlider:
