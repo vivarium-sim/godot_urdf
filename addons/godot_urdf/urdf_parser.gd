@@ -304,6 +304,9 @@ func parse_geometry(
 					
 					var filename = parser.get_named_attribute_value_safe("filename")
 					target_object.mesh_path = filename
+					if parser.has_attribute("scale"):
+						var _scale = parser.get_named_attribute_value_safe("scale")
+						target_object.mesh_scale = URDFUtils.parse_xyz(_scale)
 				_:
 					push_error(
 						"[URDF] Unsupported geometry for visual" +

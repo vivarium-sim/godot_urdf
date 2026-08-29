@@ -115,8 +115,8 @@ static func create_mesh_resource_visual(
 		# The importer already applied some rotations
 		instance.transform.basis = instance.transform.basis * URDFUtils.IMPORTED_TO_GODOT
 	
-	var _scale = opts.scale
-	instance.scale = Vector3(_scale, _scale, _scale)
+	var _scale: Vector3 = opts.scale * data.mesh_scale
+	instance.scale = _scale
 
 # Collision
 static func create_box_collision(
