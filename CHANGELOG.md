@@ -1,5 +1,6 @@
-# next
+# v1.2
 - Bugfix: parse scale for meshes
+- Bugfix: Unify position and rotation calculations for imported meshes.
 
 # v1.1
 - Feature: Support for arms that are controlled by a P-Controller, its values are automatically applied through the kinematic chain (automatically set Control mode to Velcity if a continous joint is found, otherwise its position controlled).

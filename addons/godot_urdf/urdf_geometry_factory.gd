@@ -20,6 +20,15 @@ static func load_resource(
 	resource_cache[path] = res
 	return res
 
+static func _mesh_basis(mesh_path: String, opts: URDFOptions) -> Basis:
+	# Unified function to calculate basis for visual and collider.
+	# We assume STL vertices are in URDF axes (Z-up, X-forward);
+	# other importers (glTF, DAE, OBJ) are already converted Z-up to Y-up.
+	var axes := URDFUtils.URDF_TO_GODOT \
+		if mesh_path.get_extension().to_lower() == "stl" \
+		else URDFUtils.IMPORTED_TO_GODOT
+	return axes * Basis.from_scale(Vector3.ONE * opts.scale)
+
 static func get_visual_callable(type: int) -> Callable:
 	match type:
 		URDFGeometry.Type.BOX:
@@ -108,15 +117,8 @@ static func create_mesh_resource_visual(
 			" - Unknown Resource type:" + type_string(typeof(resource)))
 		return
 
-	var ext = data.mesh_path.get_extension().to_lower()
-	if ext == "stl":
-		instance.transform.basis = instance.transform.basis * URDFUtils.URDF_TO_GODOT
-	else:
-		# The importer already applied some rotations
-		instance.transform.basis = instance.transform.basis * URDFUtils.IMPORTED_TO_GODOT
-	
-	var _scale: Vector3 = opts.scale * data.mesh_scale
-	instance.scale = _scale
+	instance.transform.basis = instance.transform.basis \
+		* _mesh_basis(data.mesh_path, opts)
 
 # Collision
 static func create_box_collision(
@@ -161,7 +163,9 @@ static func create_mesh_resource_collision(
 	var resource = load_resource(data.mesh_path, opts, source_path)
 	var urdf_transform = offset * URDFUtils.godot_xyz_rpy(
 		data.origin_xyz, data.origin_rpy)
-	
+	urdf_transform.basis = urdf_transform.basis \
+		* _mesh_basis(data.mesh_path, opts)
+
 	if resource is Mesh:
 		_create_col_shape_from_mesh(
 			resource, urdf_transform, parent, owner, opts)
@@ -199,7 +203,6 @@ static func _create_col_shape_from_mesh(
 		parent.add_child(coll)
 		coll.owner = owner
 		coll.transform = tr
-		coll.transform.basis = coll.transform.basis * URDFUtils.URDF_TO_GODOT
 
 static func _finalize(
 		node: Node3D, parent: Node, owner: Node, 
