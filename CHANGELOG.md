@@ -3,6 +3,7 @@
 - Bugfix: Unify position and rotation calculations for imported meshes.
 - Use Color for colors instead of Vector4
 - Unify code, move transformation calculations to urdf_transformations.gd and XML datatype handling to xml_helper.gd, material color parsing to urdf_material.gd
+- add parse-function for all data classes
 
 # v1.1
 - Feature: Support for arms that are controlled by a P-Controller, its values are automatically applied through the kinematic chain (automatically set Control mode to Velcity if a continous joint is found, otherwise its position controlled).
