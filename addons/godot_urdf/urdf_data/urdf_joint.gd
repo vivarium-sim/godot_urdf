@@ -58,7 +58,7 @@ func urdf_to_godot_axis() -> Vector3:
 	var urdf_axis = self.axis
 	if urdf_axis == Vector3.ZERO:
 		urdf_axis = Vector3(1, 0, 0)
-	return URDFUtils.convert_axis(urdf_axis).normalized()
+	return URDFTransformations.convert_axis(urdf_axis).normalized()
 
 func axis_alignment() -> Basis:
 	var local_z = Vector3(0, 0, 1)
@@ -93,3 +93,53 @@ class URDFDynamics extends Resource:
 	@export var friction: float
 
 enum JointType {FIXED, REVOLUTE, CONTINUOUS}
+
+func parse(parser: XMLParser):
+	self.name = parser.get_named_attribute_value_safe("name")
+	if parser.is_empty():
+		return
+	self.type = parser.get_named_attribute_value_safe("type")
+
+	while parser.read() == OK:
+		var node_type = parser.get_node_type()
+		if node_type == XMLParser.NODE_TEXT:
+			continue
+		var node_name = parser.get_node_name()
+		var axis: Vector3 = Vector3(0, 0, 1)
+		if node_type == XMLParser.NODE_ELEMENT:
+			match node_name:
+				"parent":
+					self.parent = parser.get_named_attribute_value_safe("link")
+				"child":
+					self.child = parser.get_named_attribute_value_safe("link")
+				"axis":
+					self.axis = XMLHelper.attr_to_vector3(parser, "xyz")
+				"origin":
+					self.origin_xyz = XMLHelper.attr_to_vector3(parser, "xyz")
+					self.origin_rpy = XMLHelper.attr_to_vector3(parser, "rpy")
+				"limit":
+					parse_joint_limit(parser)
+				"dynamics":
+					parse_joint_dynamics(parser)
+				_:
+					push_error(
+						"[URDF] Unsupported tag in joint: %s" % node_name)
+					parser.skip_section()
+		elif node_type == XMLParser.NODE_ELEMENT_END:
+			if node_name == "joint":
+				return
+	return
+
+func parse_joint_limit(parser: XMLParser) -> void:
+	self.limit = URDFJoint.URDFLimit.new()
+	self.limit.lower = XMLHelper.attr_to_float(parser, "lower")
+	self.value = max(0.0, self.limit.lower)
+	self.limit.upper = XMLHelper.attr_to_float(parser, "upper")
+	self.limit.effort = XMLHelper.attr_to_float(parser, "effort")
+	self.limit.velocity = XMLHelper.attr_to_float(parser, "velocity")
+
+func parse_joint_dynamics(parser: XMLParser) -> void:
+	self.dynamics = URDFJoint.URDFDynamics.new()
+	self.dynamics.damping = XMLHelper.attr_to_float(parser, "damping")
+	self.dynamics.friction = XMLHelper.attr_to_float(parser, "friction")
+

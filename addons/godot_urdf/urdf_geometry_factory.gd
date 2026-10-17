@@ -20,15 +20,6 @@ static func load_resource(
 	resource_cache[path] = res
 	return res
 
-static func _mesh_basis(mesh_path: String, opts: URDFOptions) -> Basis:
-	# Unified function to calculate basis for visual and collider.
-	# We assume STL vertices are in URDF axes (Z-up, X-forward);
-	# other importers (glTF, DAE, OBJ) are already converted Z-up to Y-up.
-	var axes := URDFUtils.URDF_TO_GODOT \
-		if mesh_path.get_extension().to_lower() == "stl" \
-		else URDFUtils.IMPORTED_TO_GODOT
-	return axes * Basis.from_scale(Vector3.ONE * opts.scale)
-
 static func get_visual_callable(type: int) -> Callable:
 	match type:
 		URDFGeometry.Type.BOX:
@@ -117,8 +108,15 @@ static func create_mesh_resource_visual(
 			" - Unknown Resource type:" + type_string(typeof(resource)))
 		return
 
-	instance.transform.basis = instance.transform.basis \
-		* _mesh_basis(data.mesh_path, opts)
+	var ext = data.mesh_path.get_extension().to_lower()
+	if ext == "stl":
+		instance.transform.basis = instance.transform.basis * URDFTransformations.URDF_TO_GODOT
+	else:
+		# The importer already applied some rotations
+		instance.transform.basis = instance.transform.basis * URDFTransformations.IMPORTED_TO_GODOT
+	
+	var _scale = opts.scale
+	instance.scale = Vector3(_scale, _scale, _scale)
 
 # Collision
 static func create_box_collision(
@@ -161,11 +159,9 @@ static func create_mesh_resource_collision(
 		opts: URDFOptions, source_path: String,
 		offset: Transform3D = Transform3D.IDENTITY):
 	var resource = load_resource(data.mesh_path, opts, source_path)
-	var urdf_transform = offset * URDFUtils.godot_xyz_rpy(
+	var urdf_transform = offset * URDFTransformations.godot_xyz_rpy(
 		data.origin_xyz, data.origin_rpy)
-	urdf_transform.basis = urdf_transform.basis \
-		* _mesh_basis(data.mesh_path, opts)
-
+	
 	if resource is Mesh:
 		_create_col_shape_from_mesh(
 			resource, urdf_transform, parent, owner, opts)
@@ -203,6 +199,7 @@ static func _create_col_shape_from_mesh(
 		parent.add_child(coll)
 		coll.owner = owner
 		coll.transform = tr
+		coll.transform.basis = coll.transform.basis * URDFTransformations.URDF_TO_GODOT
 
 static func _finalize(
 		node: Node3D, parent: Node, owner: Node, 
@@ -219,7 +216,7 @@ static func _finalize(
 	if num > 0:
 		node.name += "_" + str(num)
 	node.owner = owner
-	node.transform = offset * URDFUtils.godot_xyz_rpy(xyz, rpy)
+	node.transform = offset * URDFTransformations.godot_xyz_rpy(xyz, rpy)
 
 
 static func create_visuals(
@@ -232,19 +229,22 @@ static func create_visuals(
 		offset: Transform3D = Transform3D.IDENTITY):
 	for visual in link.visuals:
 		var material = StandardMaterial3D.new()
-		var c = visual.material_color
+		var color = visual.material_color
 		var urdf_robot = robot_node.urdf_robot
-		if c != Vector4.ZERO:
-			material.albedo_color = Color(c.x, c.y, c.z, c.w)
+		if color != null:
+			material.albedo_color = color
 		elif visual.material_name in urdf_robot.materials:
-			c = urdf_robot.materials[visual.material_name]
-			material.albedo_color = Color(c.x, c.y, c.z, c.w)
+			color = urdf_robot.materials[visual.material_name]
+			material.albedo_color = color
+		else:
+			push_warning(
+				"Invalid color for %s, highlighting part in pink!" % link.name)
+			material.albedo_color = Color.PINK
 
 		var gen = get_visual_callable(int(visual.type))
 		if gen:
 			gen.call(
 				parent, owner_node, visual, options, source_path, 
-				null if c == Vector4.ZERO else material,
-				offset)
+				material, offset)
 		else:
-			push_error("Unknown type ", visual.type)
+			push_error("Unknown type %s" % visual.type)

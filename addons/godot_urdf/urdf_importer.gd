@@ -56,10 +56,10 @@ func _import(
 
 	# Create a new directory for the imported scene
 	# Get filename without extension
-	var basename= source_file.get_basename()
+	var basename = source_file.get_basename()
 	var source_dir_result = DirAccess.make_dir_recursive_absolute(basename)
 	if source_dir_result != OK:
-		push_error("Failed to create import directory: ", basename)
+		push_error("Failed to create import directory: %s" % basename)
 		return source_dir_result
 	var _options = URDFOptions.new()
 	_options.scale = options.get("scale", _options.scale)

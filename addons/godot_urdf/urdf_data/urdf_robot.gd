@@ -7,7 +7,7 @@ signal joint_values_changed(joint)
 @export var name: String
 @export var links: Array[URDFLink] = []
 @export var joints: Array[URDFJoint] = []
-@export var materials: Dictionary[String, Vector4] = {}
+@export var materials: Dictionary[String, Color] = {}
 
 func get_child_joints(link_name: String) -> Array[URDFJoint]:
 	var children: Array[URDFJoint] = []
@@ -63,7 +63,7 @@ func fixed_offset(link_name: String) -> Transform3D:
 	if joint == null or not joint.type == "fixed":
 		return Transform3D.IDENTITY
 	return fixed_offset(joint.parent) \
-		* URDFUtils.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
+		* URDFTransformations.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
 
 
 func link_fk(link_name: String) -> Transform3D:
@@ -73,7 +73,7 @@ func link_fk(link_name: String) -> Transform3D:
 		return Transform3D.IDENTITY
 
 	var parent_transform = link_fk(joint.parent) \
-		* URDFUtils.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
+		* URDFTransformations.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
 	var value: float = joint.value
 	if value != 0.0:
 		if joint.type == "revolute" or joint.type == "continuous":
@@ -82,3 +82,41 @@ func link_fk(link_name: String) -> Transform3D:
 			parent_transform.origin += parent_transform.basis * (
 				joint.godot_axis * value)
 	return parent_transform
+
+
+func parse(parser):
+	self.name = parser.get_named_attribute_value_safe("name")
+	print("[URDF] robot name: %s" % self.name)
+
+	while parser.read() == OK:
+		var node_type = parser.get_node_type()
+		if node_type == XMLParser.NODE_TEXT:
+			continue
+		var node_name = parser.get_node_name()
+		
+		if node_type == XMLParser.NODE_ELEMENT:
+			match node_name:
+				"link":
+					var link: URDFLink = URDFLink.new()
+					link.parse(parser)
+					self.links.append(link)
+				"joint":
+					var joint: URDFJoint = URDFJoint.new()
+					joint.robot = self
+					joint.parse(parser)
+					self.joints.append(joint)
+				"material":
+					parse_material(parser)
+				_:
+					push_warning(
+						"[URDF]" +
+						"Ignoring unsupported tag in robot: ", node_name)
+					parser.skip_section()
+
+		elif node_type == XMLParser.NODE_ELEMENT_END:
+			if node_name == "robot":
+				return
+
+func parse_material(parser: XMLParser):
+	var material_name = parser.get_named_attribute_value_safe("name")
+	self.materials[material_name] = URDFMaterial.parse_material_color(parser, Color.PINK)

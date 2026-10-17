@@ -94,7 +94,7 @@ func _add_tree_children(parent_item: TreeItem, link_name: String):
 		else:
 			joint_item.set_icon(
 				0, get_theme_icon("ImportFail", "EditorIcons"))
-			push_error("Unknown joint type " + joint.type)
+			push_error("Unknown joint type '%s'" % joint.type)
 		joint_item.set_text(0, " " + joint.name)
 		joint_item.set_metadata(0, joint) 
 		_add_tree_children(joint_item, joint.child)

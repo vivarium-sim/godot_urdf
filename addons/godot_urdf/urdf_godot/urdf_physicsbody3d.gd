@@ -30,7 +30,7 @@ static func update_link(
 			has_collider = true
 			gen.call(body, owner_node, col_data, options, source_path, offset)
 		else:
-			push_error("Unknown type ", col_data.type)
+			push_error("Unknown type %s" % col_data.type)
 
 	if options.create_collider_from_visual and not has_collider:
 		# print("[URDF " + link.name + "] Create collider from visual.")
@@ -40,7 +40,7 @@ static func update_link(
 			if gen:
 				gen.call(body, owner_node, vis_data, options, source_path, offset)
 			else:
-				push_error("Unknown type ", vis_data.type)
+				push_error("Unknown type %s" % vis_data.type)
 
 	URDFGeometryFactory.create_visuals(
 		body, robot_node, owner_node, options, source_path, link, offset)

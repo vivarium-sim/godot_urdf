@@ -16,6 +16,8 @@ enum ControlMode { POSITION, VELOCITY }
 
 @export var flip_sign: bool = true
 
+@export var overwrite_vmax: float = -1
+
 var _measure_ok: bool = false
 var cached_node_a: Node3D
 var cached_node_b: Node3D
@@ -78,13 +80,15 @@ func current_position() -> float:
 	_measure_ok = true
 	var rel = cached_node_a.global_transform.affine_inverse() * cached_node_b.global_transform
 	var d: Basis = rel.basis * rest_rel.basis.inverse()
-	return URDFUtils.signed_angle_about(d, axis_in_parent)
+	return URDFTransformations.signed_angle_about(d, axis_in_parent)
 
 
 func drive(
 		target_position: float, gain: float,
-		vmax: float, effort_limit: float, delta: float) -> void:
+		vmax: float, effort: float, delta: float) -> void:
 	var velocity: float
+	if overwrite_vmax > 0:
+		vmax = overwrite_vmax
 	if control_mode == ControlMode.VELOCITY:
 		velocity = clampf(velocity_target, -vmax, vmax)
 	else:
@@ -99,4 +103,4 @@ func drive(
 			if flip_sign:
 				velocity = -velocity
 	self["motor/target_velocity"] = velocity
-	self["motor/max_impulse"] = effort_limit * delta
+	self["motor/max_impulse"] = effort * delta

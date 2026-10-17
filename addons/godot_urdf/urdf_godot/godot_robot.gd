@@ -11,7 +11,7 @@ var links: Dictionary[String, Node3D] = {}
 @export var position_gain := 8.0
 
 const DEFAULT_VMAX: float = 3.0
-const DEFAULT_EFFORT: float =60.0
+const DEFAULT_EFFORT: float = 60.0
 
 
 func _ready() -> void:
@@ -82,7 +82,7 @@ func get_rel_transform(link_name: String) -> Transform3D:
 	return transform
 
 
-func init_data(
+func to_godot(
 		robot: URDFRobot,
 		parent: Node3D,
 		owner: Node3D,
@@ -136,7 +136,7 @@ func init_data(
 
 		# Set center position and store in cache so we can
 		# calculate the global positions later.
-		var godot_transform: Transform3D = URDFUtils.godot_xyz_rpy(
+		var godot_transform: Transform3D = URDFTransformations.godot_xyz_rpy(
 				joint.origin_xyz, joint.origin_rpy)
 
 		self.add_joint(joint, godot_transform)
@@ -194,13 +194,13 @@ func _validate_nodes_exist(
 	var success = true
 	if not node_a:
 		push_error(
-			"[URDF - Joint " + joint.name + "] " +
-			"Can not find parent joint " + joint.parent)
+			"[URDF - Joint %s] Can not find parent joint %s" % [
+				joint.name, joint.parent])
 		success = false
 	if not node_b:
 		push_error(
-			"[URDF - Joint " + joint.name + "] " + 
-			"Can not find child joint " + joint.child)
+			"[URDF - Joint %s] Can not find child joint %s" % [
+				joint.name, joint.parent])
 		success = false
 	return success
 
@@ -212,13 +212,13 @@ func _validate_physics_bodies(
 	var success = true
 	if node_a is not PhysicsBody3D:
 		push_error(
-			"[URDF - Joint " + joint.name + "] " + 
-			"Parent link " + joint.parent + " is not a PhysicsBody3D")
+			"[URDF - Joint %s] Parent link %s is not a PhysicsBody3D" % [
+				joint.name, joint.parent])
 		success = false
 	if node_b is not PhysicsBody3D:
 		push_error(
-			"[URDF - Joint " + joint.name + "] " + 
-			"Child link " + joint.child + " is not a PhysicsBody3D")
+			"[URDF - Joint %s] Child link %s is not a PhysicsBody3D" % [
+				joint.name, joint.child])
 		success = false
 	return success
 
@@ -234,10 +234,10 @@ func _physics_process(delta: float) -> void:
 			var vmax = DEFAULT_VMAX
 			if joint.limit and joint.limit.velocity > 0.0:
 				vmax = joint.limit.velocity
-			var effort_limit = DEFAULT_EFFORT
+			var effort = DEFAULT_EFFORT
 			if joint.limit and joint.limit.effort > 0.0:
-				effort_limit = joint.limit.effort
-			child.drive(joint.value, position_gain, vmax, effort_limit, delta)
+				effort = joint.limit.effort
+			child.drive(joint.value, position_gain, vmax, effort, delta)
 
 func _find_joint(node: URDFHingeJoint3D) -> URDFJoint:
 	for j in urdf_robot.joints:

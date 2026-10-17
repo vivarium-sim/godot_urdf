@@ -1,4 +1,4 @@
-class_name URDFUtils
+class_name URDFTransformations
 
 const URDF_TO_GODOT = Basis(
 	Vector3(0, 0, -1), # URDF X is Godot -Z
@@ -15,35 +15,11 @@ const IMPORTED_TO_GODOT = Basis(
 	Vector3(1, 0, 0)   # Map Z to X
 )
 
-
 const GODOT_TO_URDF = Basis(
 	Vector3(0, -1, 0),
 	Vector3(0, 0, 1),
 	Vector3(-1, 0, 0)
 )
-
-static func parse_xyz(xyz: String) -> Vector3:
-	var xyz_split = xyz.split(" ", false)
-	if xyz.is_empty() or xyz_split.size() < 3:
-		push_error("[URDF] not enough values for XYZ!")
-		return Vector3.ZERO
-	return Vector3(
-		float(xyz_split[0]),
-		float(xyz_split[1]),
-		float(xyz_split[2]))
-
-static func parse_rpy(rpy: String) -> Vector3:
-	if rpy.is_empty():
-		return Vector3.ZERO
-	var rpy_split = rpy.split(" ", false)
-	if rpy_split.size() < 3:
-		# throw error?
-		push_error("not enough values for RPY: " + rpy)
-		return Vector3.ZERO
-	return Vector3(
-		float(rpy_split[0]),
-		float(rpy_split[1]),
-		float(rpy_split[2]))
 
 static func xyz_rpy_to_transform3d(xyz: Vector3, rpy: Vector3) -> Transform3D:
 	var urdf_basis = Basis.from_euler(rpy, EULER_ORDER_ZYX)

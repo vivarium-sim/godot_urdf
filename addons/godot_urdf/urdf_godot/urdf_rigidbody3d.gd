@@ -20,4 +20,4 @@ func update_link(
 		self.mass = link.inertial.mass
 		self.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 		self.center_of_mass = \
-			URDFUtils.URDF_TO_GODOT * link.inertial.origin_xyz
+			URDFTransformations.URDF_TO_GODOT * link.inertial.origin_xyz
