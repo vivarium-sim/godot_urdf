@@ -1,3 +1,6 @@
+# v1.3
+- flatten structure for easier deployment and updating as submodule
+
 # v1.2
 - Bugfix: parse scale for meshes
 - Bugfix: Unify position and rotation calculations for imported meshes.
