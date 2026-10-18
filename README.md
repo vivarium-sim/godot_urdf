@@ -43,4 +43,4 @@ Fig 3: [G1 Demo](https://codeberg.org/brean/godot_demo_g1) The imported Unitree 
 
 ## Recommendation
 
-Use this URDF-parser in combination with godot-stl-io by @onze, [MIT license](https://github.com/onze/godot-stl-io/blob/development/addons/stl-io/license.txt): https://github.com/onze/godot-stl-io/ to load URDFs that reference STL-files.
+Use this URDF-parser in combination with the STLImporter.
