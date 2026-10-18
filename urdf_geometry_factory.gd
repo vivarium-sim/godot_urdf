@@ -211,7 +211,7 @@ static func _finalize(
 		node.name = parent.name + "_collision"
 	else:
 		node.name = parent.name + "_mesh"
-		if material:
+		if material and is_instance_of(node, GeometryInstance3D):
 			node.material_override = material
 	if num > 0:
 		node.name += "_" + str(num)
