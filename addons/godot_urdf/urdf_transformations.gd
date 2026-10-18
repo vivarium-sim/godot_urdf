@@ -21,8 +21,11 @@ const GODOT_TO_URDF = Basis(
 	Vector3(-1, 0, 0)
 )
 
+static func rpy_basis(rpy: Vector3) -> Basis:
+	return Basis.from_euler(rpy, EULER_ORDER_ZYX)
+
 static func xyz_rpy_to_transform3d(xyz: Vector3, rpy: Vector3) -> Transform3D:
-	var urdf_basis = Basis.from_euler(rpy, EULER_ORDER_ZYX)
+	var urdf_basis = rpy_basis(rpy)
 	return Transform3D(urdf_basis, xyz)
 
 static func godot_xyz_rpy(xyz: Vector3, rpy: Vector3) -> Transform3D:

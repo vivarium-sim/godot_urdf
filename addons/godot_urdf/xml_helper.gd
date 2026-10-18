@@ -164,6 +164,14 @@ static func attr_to_bool(
 		return fallback
 	return string_to_bool(text)
 
+
+static func skip_not_implemented(parser: XMLParser, parent_tag: String) -> void:
+	var tag = parser.get_node_name()
+	if not tag.contains(":"):
+		push_warning(
+			"Skipping %s in %s: not implemented!" % [tag, parent_tag])
+	parser.skip_section()
+
 static func skip_unknown(parser: XMLParser, parent_tag: String) -> void:
 	var tag = parser.get_node_name()
 	if not tag.contains(":"):
