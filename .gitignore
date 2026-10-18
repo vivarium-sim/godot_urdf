@@ -18,3 +18,5 @@ data_*/
 mono_crash.*.json
 
 godot_urdf*.zip
+
+docs/*.import
