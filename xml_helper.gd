@@ -62,7 +62,10 @@ static func text_to_float(parser: XMLParser, fallback: float = 0.0) -> float:
 	var values = text_to_numbers(parser)
 	return values[0] if values.size() == 1 else fallback
 
-static func text_to_int(parser: XMLParser, fallback: int = 0) -> int:
+static func text_to_int(
+		parser: XMLParser,
+		fallback: int = 0,
+		node_name: String = "") -> int:
 	var text = text_to_string(parser)
 	if text.is_empty():
 		return fallback
@@ -70,7 +73,8 @@ static func text_to_int(parser: XMLParser, fallback: int = 0) -> int:
 		return text.hex_to_int()
 	if not text.is_valid_int():
 		var tag = parser.get_node_name()
-		push_error("%s expected an integer, got '%s'" % [tag, text])
+		push_error(
+			"%s%s expected an integer, got '%s'" % [node_name, tag, text])
 		return fallback
 	return text.to_int()
 
@@ -85,13 +89,15 @@ static func text_to_vector3(
 	return Vector3(val[0], val[1], val[2]) if val.size() == 3 else fallback
 
 static func text_to_color(
-		parser: XMLParser, fallback: Color = Color.PINK) -> Color:
+		parser: XMLParser,
+		fallback: Color = Color.PINK,
+		node_name: String = "") -> Color:
 	var val = string_to_floats(text_to_string(parser))
 	if val.is_empty():
 		return fallback
 	if val.size() < 3 or val.size() > 4 or has_nan(val):
 		var tag = parser.get_node_name()
-		push_error("%s expects 'r g b [a]'" % tag)
+		push_error("%s%s expects 'r g b [a]'" % [node_name, tag])
 		return fallback
 	return Color(val[0], val[1], val[2], val[3] if val.size() == 4 else 1.0)
 
@@ -102,11 +108,16 @@ static func attr_to_numbers(parser: XMLParser, name: String):
 	return string_to_floats(text)
 
 static func attr_to_float(
-		parser: XMLParser, name: String, fallback: float = 0.0) -> float:
+		parser: XMLParser,
+		name: String,
+		fallback: float = 0.0,
+		node_name: String = "") -> float:
 	var val = parser.get_named_attribute_value_safe(name)
 	if val.is_empty():
 		var tag = parser.get_node_name()
-		push_error("%s.%s is not a valid integer" % tag, name)
+		push_warning(
+			"%s%s.%s is not set or not a valid integer" % 
+			[node_name, tag, name])
 		return fallback
 	val = float(val)
 	if is_nan(val):
@@ -114,7 +125,10 @@ static func attr_to_float(
 	return val
 
 static func attr_to_int(
-		parser: XMLParser, name: String, fallback: int = 0) -> int:
+		parser: XMLParser,
+		name: String,
+		fallback: int = 0,
+		node_name: String = "") -> int:
 	var text = text_to_string(parser)
 	if text.is_empty():
 		push_warning("%s is not a valid integer" % name)
@@ -123,7 +137,9 @@ static func attr_to_int(
 		return text.hex_to_int()
 	if not text.is_valid_int():
 		var tag = parser.get_node_name()
-		push_error("%s.%s expected an integer, got '%s'" % [tag, name, text])
+		push_error(
+			"%s%s.%s expected an integer, got '%s'" % 
+			[node_name, tag, name, text])
 		return fallback
 	return text.to_int()
 
@@ -144,14 +160,15 @@ static func attr_to_vector3(
 static func attr_to_color(
 		parser: XMLParser,
 		name: String,
-		fallback: Color = Color.PINK) -> Color:
+		fallback: Color = Color.PINK,
+		node_name: String = "") -> Color:
 	var val_str = parser.get_named_attribute_value_safe(name)
 	var val = string_to_floats(val_str)
 	if val.is_empty():
 		return fallback
 	if val.size() < 3 or val.size() > 4 or has_nan(val):
 		var tag = parser.get_node_name()
-		push_error("%s.%s expects 'r g b [a]'" % [tag, name])
+		push_error("%s%s.%s expects 'r g b [a]'" % [node_name, tag, name])
 		return fallback
 	return Color(val[0], val[1], val[2], val[3] if val.size() == 4 else 1.0)
 

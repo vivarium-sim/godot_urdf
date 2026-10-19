@@ -132,14 +132,20 @@ func parse(parser: XMLParser):
 
 func parse_joint_limit(parser: XMLParser) -> void:
 	self.limit = URDFJoint.URDFLimit.new()
-	self.limit.lower = XMLHelper.attr_to_float(parser, "lower")
+	self.limit.lower = XMLHelper.attr_to_float(
+		parser, "lower", 0.0, self.name + ' ')
 	self.value = max(0.0, self.limit.lower)
-	self.limit.upper = XMLHelper.attr_to_float(parser, "upper")
-	self.limit.effort = XMLHelper.attr_to_float(parser, "effort")
-	self.limit.velocity = XMLHelper.attr_to_float(parser, "velocity")
+	self.limit.upper = XMLHelper.attr_to_float(
+		parser, "upper", 0.0, self.name + ' ')
+	self.limit.effort = XMLHelper.attr_to_float(
+		parser, "effort", 0.0, self.name + ' ')
+	self.limit.velocity = XMLHelper.attr_to_float(
+		parser, "velocity", 0.0, self.name + ' ')
 
 func parse_joint_dynamics(parser: XMLParser) -> void:
 	self.dynamics = URDFJoint.URDFDynamics.new()
-	self.dynamics.damping = XMLHelper.attr_to_float(parser, "damping")
-	self.dynamics.friction = XMLHelper.attr_to_float(parser, "friction")
+	self.dynamics.damping = XMLHelper.attr_to_float(
+		parser, "damping", 0.0, self.name + ' ')
+	self.dynamics.friction = XMLHelper.attr_to_float(
+		parser, "friction", 0.0, self.name + ' ')
 

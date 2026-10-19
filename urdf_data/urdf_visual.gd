@@ -26,7 +26,8 @@ func parse(parser: XMLParser):
 					URDFGeometry.parse_geometry(parser, self, true)
 				"material":
 					self.material_name = parser.get_named_attribute_value_safe("name")
-					self.material_color = URDFMaterial.parse_material_color(parser, null)
+					self.material_color = URDFMaterial.parse_material_color(
+						parser, Color.PINK)
 				_:
 					push_error(
 						"[URDF] Unsupported node for Visual link: " % node_name)
