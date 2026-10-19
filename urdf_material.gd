@@ -5,6 +5,7 @@ static func parse_material_color(
 		fallback = Color.TRANSPARENT) -> Variant:
 	var material_color = fallback
 	if parser.is_empty():
+		push_warning("No color set, using fallback!")
 		return material_color
 
 	while parser.read() == OK:

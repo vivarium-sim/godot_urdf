@@ -3,9 +3,9 @@ extends URDFGeometry
 
 # Visual is the same as geometry but it also has material properties
 
-@export var material_name: String
+@export var material_name: String = ""
 @export var material_color: Variant = null
-@export var material_texture_path: String
+@export var material_texture_path: String = ""
 
 func parse(parser: XMLParser):
 	if parser.is_empty():
