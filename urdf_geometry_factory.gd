@@ -231,7 +231,7 @@ static func create_visuals(
 		var material = StandardMaterial3D.new()
 		var color = visual.material_color
 		var urdf_robot = robot_node.urdf_robot
-		if color != null and visual.material_name.is_empty():
+		if color != null and visual.material_name not in urdf_robot.materials:
 			material.albedo_color = color
 		elif visual.material_name in urdf_robot.materials:
 			color = urdf_robot.materials[visual.material_name]
