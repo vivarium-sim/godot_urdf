@@ -23,6 +23,20 @@ static func update_link(
 		source_path: String,
 		offset: Transform3D = Transform3D.IDENTITY) -> void:
 	body.name = link.name
+	add_link_shapes(
+		body, link, robot_node.urdf_robot.materials, owner_node, options,
+		source_path, offset)
+
+# Adds collisions and visuals of `link` to `body`, `offset` is the link frame
+# in the body frame. Also used for links lumped into another body.
+static func add_link_shapes(
+		body: PhysicsBody3D,
+		link: URDFLink,
+		materials: Dictionary[String, Color],
+		owner_node: Node3D,
+		options: URDFOptions,
+		source_path: String,
+		offset: Transform3D = Transform3D.IDENTITY) -> void:
 	var has_collider = false
 	for col_data in link.colliders:
 		var gen = URDFGeometryFactory.get_collision_callable(int(col_data.type))
@@ -43,4 +57,4 @@ static func update_link(
 				push_error("Unknown type %s" % vis_data.type)
 
 	URDFGeometryFactory.create_visuals(
-		body, robot_node, owner_node, options, source_path, link, offset)
+		body, materials, owner_node, options, source_path, link, offset)

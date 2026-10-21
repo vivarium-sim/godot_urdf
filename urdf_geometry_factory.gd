@@ -221,7 +221,7 @@ static func _finalize(
 
 static func create_visuals(
 		parent: Node3D,
-		robot_node: Node3D,
+		materials: Dictionary[String, Color],
 		owner_node: Node3D,
 		options: URDFOptions,
 		source_path: String,
@@ -230,11 +230,10 @@ static func create_visuals(
 	for visual in link.visuals:
 		var material = StandardMaterial3D.new()
 		var color = visual.material_color
-		var urdf_robot = robot_node.urdf_robot
-		if color != null and visual.material_name not in urdf_robot.materials:
+		if color != null and visual.material_name not in materials:
 			material.albedo_color = color
-		elif visual.material_name in urdf_robot.materials:
-			color = urdf_robot.materials[visual.material_name]
+		elif visual.material_name in materials:
+			color = materials[visual.material_name]
 			material.albedo_color = color
 		else:
 			push_warning(

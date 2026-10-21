@@ -122,8 +122,8 @@ func to_godot(
 			var link = robot.get_link(member)
 			if not link:
 				continue
-			URDFPhysicsBody3D.update_link(
-				link_node, link, self, owner, options, source_path,
+			URDFPhysicsBody3D.add_link_shapes(
+				link_node, link, robot.materials, owner, options, source_path,
 				robot.fixed_offset(member))
 
 		# TODO: add up group inertias!

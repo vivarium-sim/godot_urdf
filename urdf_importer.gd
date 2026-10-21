@@ -73,6 +73,7 @@ func _import(
 		source_file, _options, null, null)
 	# robot_node.owner = scene
 	scene.pack(robot_node)
+	robot_node.free()
 	var saved_path = save_path + "." + _get_save_extension()
 	# Save the packed scene to the target path
 	var save_result = ResourceSaver.save(scene, saved_path)

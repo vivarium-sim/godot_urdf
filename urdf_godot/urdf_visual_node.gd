@@ -14,4 +14,4 @@ func update_link(
 	self.owner = owner_node
 
 	URDFGeometryFactory.create_visuals(
-		self, robot_node, owner_node, options, source_path, link)
+		self, robot_node.urdf_robot.materials, owner_node, options, source_path, link)

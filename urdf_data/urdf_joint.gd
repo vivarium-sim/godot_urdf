@@ -132,11 +132,14 @@ func parse(parser: XMLParser):
 
 func parse_joint_limit(parser: XMLParser) -> void:
 	self.limit = URDFJoint.URDFLimit.new()
-	self.limit.lower = XMLHelper.attr_to_float(
-		parser, "lower", 0.0, self.name + ' ')
+	# lower and upper are only required for revolute and prismatic joints
+	if type in ["revolute", "prismatic"] or parser.has_attribute("lower"):
+		self.limit.lower = XMLHelper.attr_to_float(
+			parser, "lower", 0.0, self.name + ' ')
 	self.value = max(0.0, self.limit.lower)
-	self.limit.upper = XMLHelper.attr_to_float(
-		parser, "upper", 0.0, self.name + ' ')
+	if type in ["revolute", "prismatic"] or parser.has_attribute("upper"):
+		self.limit.upper = XMLHelper.attr_to_float(
+			parser, "upper", 0.0, self.name + ' ')
 	self.limit.effort = XMLHelper.attr_to_float(
 		parser, "effort", 0.0, self.name + ' ')
 	self.limit.velocity = XMLHelper.attr_to_float(
