@@ -22,6 +22,9 @@ func _ready() -> void:
 	scroll.add_child(vbox)
 
 	for joint in robot.urdf_robot.joints:
+		var hinge: URDFHingeJoint3D = _find_hinge(robot, joint.name)
+		if hinge and hinge.control_mode == URDFHingeJoint3D.ControlMode.PASSIVE:
+			continue
 		if joint.type == "revolute" or joint.type == "prismatic":
 			_add_position_slider(robot, vbox, joint)
 		elif joint.type == "continuous":
@@ -42,6 +45,7 @@ func _add_position_slider(robot: GodotURDFRobot , parent: Node, joint: URDFJoint
 
 func _add_velocity_slider(robot: GodotURDFRobot, parent: Node, joint: URDFJoint) -> void:
 	var label: Label = Label.new()
+	# TODO: if another controller exists hide this one.
 	label.text = joint.name + " (speed)"
 	parent.add_child(label)
 

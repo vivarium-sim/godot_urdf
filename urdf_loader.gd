@@ -24,6 +24,8 @@ extends Node3D
 # Only create static physic objects, no URDF6DOFJoint-instances
 @export var _static_only_physics: bool = false
 
+# Revolute/continuous joints that are not actuated
+@export var _passive_joints: PackedStringArray = PackedStringArray()
 
 func _load_urdf():
 	for child in get_children():
@@ -41,6 +43,7 @@ func _load_urdf():
 	options.scale = _scale
 	options.static_only_physics = _static_only_physics
 	options.create_collider_from_visual = _create_collider_from_visual
+	options.passive_joints = _passive_joints
 
 	var _root = get_tree().edited_scene_root
 

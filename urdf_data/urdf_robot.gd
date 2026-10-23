@@ -66,15 +66,15 @@ func fixed_offset(link_name: String) -> Transform3D:
 		* URDFTransformations.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
 
 
-func link_fk(link_name: String) -> Transform3D:
+func link_fk(link_name: String, use_values: bool = true) -> Transform3D:
 	# get transform of link using forward kinematics
 	var joint = get_parent_joint(link_name)
 	if joint == null:
 		return Transform3D.IDENTITY
 
-	var parent_transform = link_fk(joint.parent) \
+	var parent_transform = link_fk(joint.parent, use_values) \
 		* URDFTransformations.godot_xyz_rpy(joint.origin_xyz, joint.origin_rpy)
-	var value: float = joint.value
+	var value: float = joint.value if use_values else 0.0
 	if value != 0.0:
 		if joint.type == "revolute" or joint.type == "continuous":
 			parent_transform.basis *= Basis(joint.godot_axis, value)

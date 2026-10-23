@@ -9,9 +9,16 @@ var links: Dictionary[String, Node3D] = {}
 
 @export var urdf_robot: URDFRobot
 @export var position_gain := 8.0
+@export var trace_joint: String = ""
 
 const DEFAULT_VMAX: float = 3.0
 const DEFAULT_EFFORT: float = 60.0
+
+
+func _enter_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+	_pose_bodies(false)
 
 
 func _ready() -> void:
@@ -28,16 +35,16 @@ func _on_joint_value_changed(_joint) -> void:
 	# Editor: pose directly (no physics). Runtime: drive() already reads
 	# joint.value every tick, so nothing to do here.
 	if Engine.is_editor_hint():
-		_pose_bodies_from_values()
+		_pose_bodies(true)
 
 
-func _pose_bodies_from_values() -> void:
+func _pose_bodies(use_values: bool) -> void:
 	if urdf_robot == null:
 		return
 	for root in urdf_robot.group_fixed_to_dynamics().keys():
 		var body: Node3D = _get_body_for_root(root)
 		if body:
-			body.transform = urdf_robot.link_fk(root)
+			body.transform = urdf_robot.link_fk(root, use_values)
 
 func _get_body_for_root(root: String) -> Node3D:
 	for child in get_children():
@@ -146,14 +153,41 @@ func to_godot(
 		var _link_node = links[link_name]
 		_link_node.transform = global_rel_transform
 
+	if not _validate_passive_joints(robot, options.passive_joints):
+		success = false
 	for joint in robot.joints:
-		if not self.create_godot_joint(joint, owner):
+		var passive: bool = options.passive_joints.has(joint.name)
+		if not self.create_godot_joint(joint, owner, passive):
+			success = false
+
+	if is_inside_tree() and not Engine.is_editor_hint():
+		_apply_self_collision_filter()
+	return success
+
+func _validate_passive_joints(
+		robot: URDFRobot, passive_joints: PackedStringArray) -> bool:
+	# Report every invalid name, not just the first one.
+	var success = true
+	for joint_name in passive_joints:
+		var found: URDFJoint = null
+		for joint in robot.joints:
+			if joint.name == joint_name:
+				found = joint
+		if found == null:
+			push_error("[URDF] Passive joint '%s' does not exist." % joint_name)
+			success = false
+		elif not found.type in ["revolute", "continuous"]:
+			push_error(
+				"[URDF] Passive joint '%s' is %s, only revolute and continuous joints can be passive."
+				% [joint_name, found.type])
 			success = false
 	return success
 
+
 func create_godot_joint(
 		joint: URDFJoint,
-		owner: Node3D) -> bool:
+		owner: Node3D,
+		passive: bool = false) -> bool:
 	var collision_node_a: Node3D = links.get(joint.parent)
 	var collision_node_b: Node3D = links.get(joint.child)
 	if not _validate_nodes_exist(collision_node_a, collision_node_b, joint):
@@ -173,6 +207,8 @@ func create_godot_joint(
 		godot_joint = URDF6DOFJoint3D.new()
 	
 	godot_joint.update_joint(self, owner, joint)
+	if passive and godot_joint is URDFHingeJoint3D:
+		godot_joint.control_mode = URDFHingeJoint3D.ControlMode.PASSIVE
 
 	godot_joint.node_a = godot_joint.get_path_to(collision_node_a)
 	godot_joint.node_b = godot_joint.get_path_to(collision_node_b)
@@ -237,7 +273,8 @@ func _physics_process(delta: float) -> void:
 			var effort = DEFAULT_EFFORT
 			if joint.limit and joint.limit.effort > 0.0:
 				effort = joint.limit.effort
-			child.drive(joint.value, position_gain, vmax, effort, delta)
+			child.drive(
+				joint.value, position_gain, vmax, effort, delta)
 
 func _find_joint(node: URDFHingeJoint3D) -> URDFJoint:
 	for j in urdf_robot.joints:

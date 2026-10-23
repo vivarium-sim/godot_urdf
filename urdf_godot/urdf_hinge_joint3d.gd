@@ -1,7 +1,7 @@
 class_name URDFHingeJoint3D
 extends HingeJoint3D
 
-enum ControlMode { POSITION, VELOCITY }
+enum ControlMode { POSITION, VELOCITY, PASSIVE }
 
 @export var joint: URDFJoint
 
@@ -14,11 +14,17 @@ enum ControlMode { POSITION, VELOCITY }
 @export var body_a_name: String
 @export var body_b_name: String
 
-@export var flip_sign: bool = true
-
 @export var overwrite_vmax: float = -1
 
 var _measure_ok: bool = false
+var _motor_sign: float = 1.0
+var _sign_resolved: bool = false
+
+var _failed: bool = false
+
+var _has_raw: bool = false
+var _raw_prev: float = 0.0
+var _unwrapped: float = 0.0
 var cached_node_a: Node3D
 var cached_node_b: Node3D
 
@@ -60,6 +66,40 @@ func update_joint(
 		godot_robot, joint.child)
 
 
+func _resolve_motor_sign() -> bool:
+	# HingeJoint3D measures its angle and drives its motor clockwise about its
+	# local Z.
+	if _sign_resolved:
+		return true
+	if not _resolve_bodies():
+		return false
+	var axis_global: Vector3 = cached_node_a.global_basis * axis_in_parent
+	var alignment: float = global_basis.z.normalized().dot(
+		axis_global.normalized())
+	if absf(alignment) < 0.99:
+		push_error(
+			"[URDF] Hinge '%s': local Z is not along the joint axis (dot %.3f)."
+			% [name, alignment])
+		return false
+	_motor_sign = -signf(alignment)
+	_apply_limits()
+	_sign_resolved = true
+	return true
+
+
+func _apply_limits() -> void:
+	if not joint or not self["angular_limit/enable"]:
+		return
+	if not joint.limit:
+		push_error(
+			"[URDF] Hinge '%s' has angular limits enabled but no URDF limit data; re-import the URDF." % name)
+		return
+	var a: float = _motor_sign * joint.limit.lower
+	var b: float = _motor_sign * joint.limit.upper
+	self["angular_limit/lower"] = minf(a, b)
+	self["angular_limit/upper"] = maxf(a, b)
+
+
 func _resolve_bodies() -> bool:
 	if cached_node_a and cached_node_b:
 		return true
@@ -80,13 +120,37 @@ func current_position() -> float:
 	_measure_ok = true
 	var rel = cached_node_a.global_transform.affine_inverse() * cached_node_b.global_transform
 	var d: Basis = rel.basis * rest_rel.basis.inverse()
-	return URDFTransformations.signed_angle_about(d, axis_in_parent)
+	var raw: float = URDFTransformations.signed_angle_about(d, axis_in_parent)
+	# Sampled every physics tick, so the true change per sample is < PI.
+	if _has_raw:
+		_unwrapped += wrapf(raw - _raw_prev, -PI, PI)
+	else:
+		_unwrapped = raw
+		_has_raw = true
+	_raw_prev = raw
+	return _unwrapped
 
 
 func drive(
 		target_position: float, gain: float,
 		vmax: float, effort: float, delta: float) -> void:
-	var velocity: float
+	var velocity: float = 0.0
+	if _failed:
+		return
+	if not _resolve_motor_sign():
+		push_error(
+			"[URDF] Hinge '%s' can't resolve its bodies or axis; holding." % name)
+		self["motor/target_velocity"] = 0.0
+		_failed = true
+		return
+	if control_mode == ControlMode.PASSIVE:
+		# Not actuated: the motor only holds against motion with the URDF
+		# friction torque, zero friction means the joint swings freely.
+		var friction: float = joint.dynamics.friction \
+			if joint and joint.dynamics else 0.0
+		self["motor/target_velocity"] = 0.0
+		self["motor/max_impulse"] = friction * delta
+		return
 	if overwrite_vmax > 0:
 		vmax = overwrite_vmax
 	if control_mode == ControlMode.VELOCITY:
@@ -100,7 +164,6 @@ func drive(
 		else:
 			# P controller for ControlMode.POSITION
 			velocity = clampf(gain * (target_position - pos), -vmax, vmax)
-			if flip_sign:
-				velocity = -velocity
-	self["motor/target_velocity"] = velocity
+	self["motor/target_velocity"] = _motor_sign * velocity
 	self["motor/max_impulse"] = effort * delta
+

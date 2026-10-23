@@ -82,16 +82,6 @@ func urdf_to_godot_transform(
 	return Transform3D(
 		child_transform.basis * _axis_alignment,
 		child_transform.origin)
-class URDFLimit extends Resource:
-	@export var lower: float
-	@export var upper: float
-	@export var effort: float
-	@export var velocity: float
-
-class URDFDynamics extends Resource:
-	@export var damping: float
-	@export var friction: float
-
 enum JointType {FIXED, REVOLUTE, CONTINUOUS}
 
 func parse(parser: XMLParser):
@@ -131,7 +121,7 @@ func parse(parser: XMLParser):
 	return
 
 func parse_joint_limit(parser: XMLParser) -> void:
-	self.limit = URDFJoint.URDFLimit.new()
+	self.limit = URDFLimit.new()
 	# lower and upper are only required for revolute and prismatic joints
 	if type in ["revolute", "prismatic"] or parser.has_attribute("lower"):
 		self.limit.lower = XMLHelper.attr_to_float(
@@ -146,7 +136,7 @@ func parse_joint_limit(parser: XMLParser) -> void:
 		parser, "velocity", 0.0, self.name + ' ')
 
 func parse_joint_dynamics(parser: XMLParser) -> void:
-	self.dynamics = URDFJoint.URDFDynamics.new()
+	self.dynamics = URDFDynamics.new()
 	self.dynamics.damping = XMLHelper.attr_to_float(
 		parser, "damping", 0.0, self.name + ' ')
 	self.dynamics.friction = XMLHelper.attr_to_float(

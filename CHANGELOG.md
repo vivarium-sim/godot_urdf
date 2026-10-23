@@ -1,8 +1,10 @@
 # v1.4
 - URDFGeometryFactory.create_visuals takes the robot materials
+- Add passive joints
 - Fix: (Static/Rigid)Bodies were named after their last fixed child link
 - Fix: no warnings for missing lower/upper limits of continuous joints
 - Fix: importer leaked the generated robot nodes
+- Fix: URDFLimit and URDFDynamics as own classes.
 
 # v1.3
 - flatten structure for easier deployment and updating as submodule

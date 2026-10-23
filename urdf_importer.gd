@@ -28,6 +28,12 @@ func _get_import_options(_path: String, _preset_index: int) -> Array[Dictionary]
 			"property_hint": PROPERTY_HINT_NONE,
 			"hint_string": ""
 		},
+		{
+			"name": "passive_joints",
+			"default_value": PackedStringArray(),
+			"property_hint": PROPERTY_HINT_NONE,
+			"hint_string": ""
+		},
 	]
 	
 func _get_import_order() -> int:
@@ -69,6 +75,8 @@ func _import(
 		"static_physics", _options.static_only_physics)
 	_options.create_collider_from_visual = options.get(
 		"collider_from_visual", _options.create_collider_from_visual)
+	_options.passive_joints = options.get(
+		"passive_joints", _options.passive_joints)
 	var robot_node = urdf_parser.as_node3d(
 		source_file, _options, null, null)
 	# robot_node.owner = scene
