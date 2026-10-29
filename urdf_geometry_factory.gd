@@ -109,7 +109,9 @@ static func create_mesh_resource_visual(
 		return
 
 	var ext = data.mesh_path.get_extension().to_lower()
-	if ext == "stl":
+	# fixme: configure if Z-up or Y-up/configure rotation matrix for each file
+	# type of each robot!
+	if ext == "stl" or ext == "obj":
 		instance.transform.basis = instance.transform.basis * URDFTransformations.URDF_TO_GODOT
 	else:
 		# The importer already applied some rotations
