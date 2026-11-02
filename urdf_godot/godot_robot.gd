@@ -129,9 +129,16 @@ func to_godot(
 			var link = robot.get_link(member)
 			if not link:
 				continue
+			var offset := robot.fixed_offset(member)
 			URDFPhysicsBody3D.add_link_shapes(
 				link_node, link, robot.materials, owner, options, source_path,
-				robot.fixed_offset(member))
+				offset)
+			# Keep lumped link frame addressable (e.g. for sensors)
+			var frame := Marker3D.new()
+			frame.name = member
+			link_node.add_child(frame)
+			frame.owner = owner
+			frame.transform = offset
 
 		# TODO: add up group inertias!
 

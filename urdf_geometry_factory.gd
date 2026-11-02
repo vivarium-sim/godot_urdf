@@ -229,7 +229,8 @@ static func create_visuals(
 		source_path: String,
 		link: URDFLink,
 		offset: Transform3D = Transform3D.IDENTITY):
-	for visual in link.visuals:
+	for i in link.visuals.size():
+		var visual := link.visuals[i]
 		var material = StandardMaterial3D.new()
 		var color = visual.material_color
 		if color != null and visual.material_name not in materials:
@@ -244,8 +245,26 @@ static func create_visuals(
 
 		var gen = get_visual_callable(int(visual.type))
 		if gen:
+			var first := parent.get_child_count()
 			gen.call(
 				parent, owner_node, visual, options, source_path, 
 				material, offset)
+			name_generated(
+				parent, first, geometry_name(link, visual, i, "visual"))
 		else:
 			push_error("Unknown type %s" % visual.type)
+
+
+static func name_generated(
+		parent: Node3D, first_index: int, base_name: String) -> void:
+	var added := parent.get_child_count() - first_index
+	for i in added:
+		var child := parent.get_child(first_index + i)
+		child.name = base_name if added == 1 else "%s_%d" % [base_name, i]
+
+
+static func geometry_name(
+		link: URDFLink, data: URDFGeometry, index: int, suffix: String) -> String:
+	if not data.name.is_empty():
+		return data.name
+	return "%s_%s%s" % [link.name, suffix, "" if index == 0 else str(index)]

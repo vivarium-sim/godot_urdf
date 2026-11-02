@@ -1,4 +1,5 @@
 # v1.4
+- keep lumped link frames addressable (for sensors)
 - URDFGeometryFactory.create_visuals takes the robot materials
 - We now support calculations inside the URDF xml-attributes (like "${pi/2}")
 - Add passive joints

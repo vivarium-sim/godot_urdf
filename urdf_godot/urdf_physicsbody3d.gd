@@ -37,24 +37,32 @@ static func add_link_shapes(
 		options: URDFOptions,
 		source_path: String,
 		offset: Transform3D = Transform3D.IDENTITY) -> void:
-	var has_collider = false
-	for col_data in link.colliders:
-		var gen = URDFGeometryFactory.get_collision_callable(int(col_data.type))
-		if gen:
-			has_collider = true
-			gen.call(body, owner_node, col_data, options, source_path, offset)
-		else:
-			push_error("Unknown type %s" % col_data.type)
+	var has_collider := false
+	for i in link.colliders.size():
+		var col_data := link.colliders[i]
+		var gen := URDFGeometryFactory.get_collision_callable(int(col_data.type))
+		if not gen.is_valid():
+			push_error("[URDF %s] Unknown collision type %s" % [link.name, col_data.type])
+			continue
+		has_collider = true
+		var first := body.get_child_count()
+		gen.call(body, owner_node, col_data, options, source_path, offset)
+		URDFGeometryFactory.name_generated(body, first,
+			URDFGeometryFactory.geometry_name(link, col_data, i, "collision"))
 
 	if options.create_collider_from_visual and not has_collider:
-		# print("[URDF " + link.name + "] Create collider from visual.")
-		for vis_data in link.visuals:
-			var gen = URDFGeometryFactory.get_collision_callable(
-				int(vis_data.type))
-			if gen:
-				gen.call(body, owner_node, vis_data, options, source_path, offset)
-			else:
-				push_error("Unknown type %s" % vis_data.type)
+		for i in link.visuals.size():
+			var vis_data := link.visuals[i]
+			var gen := URDFGeometryFactory.get_collision_callable(int(vis_data.type))
+			if not gen.is_valid():
+				push_error("[URDF %s] Unknown visual type %s" % [link.name, vis_data.type])
+				continue
+			var first := body.get_child_count()
+			gen.call(body, owner_node, vis_data, options, source_path, offset)
+			# Derived from the visual, so name it after the visual.
+			URDFGeometryFactory.name_generated(body, first,
+				URDFGeometryFactory.geometry_name(
+					link, vis_data, i, "visual") + "_collision")
 
 	URDFGeometryFactory.create_visuals(
 		body, materials, owner_node, options, source_path, link, offset)

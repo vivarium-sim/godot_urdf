@@ -2,6 +2,7 @@
 class_name URDFGeometry
 extends Resource
 
+@export var name: String = ""
 # All XYZ will be kept as is originally in URDF file
 # Y and Z should be flipped when generating Nodes
 
@@ -22,6 +23,8 @@ extends Resource
 enum Type {BOX, MESH, CYLINDER, SPHERE}
 
 func parse_collision(parser):
+	self.name = parser.get_named_attribute_value_safe("name")
+
 	if parser.is_empty():
 		return
 	while parser.read() == OK:

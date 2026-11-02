@@ -28,6 +28,8 @@ func get_root_links() -> Array[String]:
 		var parent = get_parent_joint(link.name)
 		if not parent:
 			roots.append(link.name)
+	if roots.size() > 1:
+		push_warning("found more then one root link: %s" % [roots])
 	return roots
 
 func get_parent_joint(link_name: String) -> URDFJoint:
