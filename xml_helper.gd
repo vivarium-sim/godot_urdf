@@ -6,14 +6,38 @@ static func string_to_bool(text: String) -> bool:
 # Understands "inf"/"-inf" as used by the spec for joint limits.
 # Returns NAN for invalid numbers.
 static func string_to_float(text: String) -> float:
-	var value = text.strip_edges().to_lower()
+	var value := text.strip_edges().to_lower()
+
 	match value:
 		"inf", "+inf", "infinity", "+infinity":
 			return INF
 		"-inf", "-infinity":
 			return -INF
+
+	# Math mode: the whole string must be wrapped in ${...}.
+	if value.begins_with("${") and value.ends_with("}"):
+		var formula := value.substr(2, value.length() - 3).strip_edges()
+
+		# Replace "pi" only when it's a standalone token.
+		var regex := RegEx.new()
+		if regex.compile(r"\bpi\b") != OK:
+			return NAN
+		formula = regex.sub(formula, str(PI), true)
+
+		var expression := Expression.new()
+		if expression.parse(formula) != OK:
+			return NAN
+
+		var result: Variant = expression.execute()
+		if expression.has_execute_failed():
+			return NAN
+		if result is int or result is float:
+			return float(result)
+		return NAN
+
 	if not value.is_valid_float():
 		return NAN
+
 	return value.to_float()
 
 static func has_nan(values: PackedFloat64Array) -> bool:

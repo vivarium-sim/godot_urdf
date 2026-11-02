@@ -1,5 +1,6 @@
 # v1.4
 - URDFGeometryFactory.create_visuals takes the robot materials
+- We now support calculations inside the URDF xml-attributes (like "${pi/2}")
 - Add passive joints
 - Fix: (Static/Rigid)Bodies were named after their last fixed child link
 - Fix: no warnings for missing lower/upper limits of continuous joints
