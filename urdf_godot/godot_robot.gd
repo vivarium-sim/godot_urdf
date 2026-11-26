@@ -6,8 +6,6 @@ var _transform_cache: Dictionary[String, Transform3D] = {}
 var _joint_defs: Dictionary[String, Dictionary] = {}
 
 var links: Dictionary[String, Node3D] = {}
-# Frames (Marker3D) of URDF links
-var frames: Dictionary[String, Node3D] = {}
 
 @export var urdf_robot: URDFRobot
 @export var position_gain := 8.0
@@ -75,6 +73,13 @@ func add_joint(joint: URDFJoint, godot_transform: Transform3D):
 	}
 
 
+# Gets the physics body a URDF link belongs to
+func body_of(link_name: String) -> PhysicsBody3D:
+	if not links.has(link_name):
+		return null
+	return links[urdf_robot.dynamic_root(link_name)] as PhysicsBody3D
+
+
 func get_rel_transform(link_name: String) -> Transform3D:
 	if _transform_cache.has(link_name):
 		return _transform_cache[link_name]
@@ -110,7 +115,6 @@ func to_godot(
 	_transform_cache.clear()
 	_joint_defs.clear()
 	links.clear()
-	frames.clear()
 
 	var groups = robot.group_fixed_to_dynamics()
 	for root in groups.keys():
@@ -128,6 +132,7 @@ func to_godot(
 			self.add_child(link_node)
 			link_node.owner = owner
 
+		links[root] = link_node
 		for member in members.slice(1):
 			var link = robot.get_link(member)
 			if not link:
@@ -142,16 +147,11 @@ func to_godot(
 			link_node.add_child(frame)
 			frame.owner = owner
 			frame.transform = offset
-			frames[member] = frame
+			links[member] = frame
 
 		# TODO: add up group inertias!
 
-		for member in members:
-			links[member] = link_node
-
 	for joint in robot.joints:
-		var child_node: Node3D = links.get(joint.child)
-
 		# Set center position and store in cache so we can
 		# calculate the global positions later.
 		var godot_transform: Transform3D = URDFTransformations.godot_xyz_rpy(
@@ -199,8 +199,8 @@ func create_godot_joint(
 		joint: URDFJoint,
 		owner: Node3D,
 		passive: bool = false) -> bool:
-	var collision_node_a: Node3D = links.get(joint.parent)
-	var collision_node_b: Node3D = links.get(joint.child)
+	var collision_node_a: Node3D = body_of(joint.parent)
+	var collision_node_b: Node3D = body_of(joint.child)
 	if not _validate_nodes_exist(collision_node_a, collision_node_b, joint):
 		return false
 
