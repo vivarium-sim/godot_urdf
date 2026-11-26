@@ -2,10 +2,11 @@ class_name URDFMaterial
 
 static func parse_material_color(
 		parser: XMLParser,
+		name: String,
 		fallback = Color.TRANSPARENT) -> Variant:
 	var material_color = fallback
 	if parser.is_empty():
-		push_warning("No color set, using fallback!")
+		push_warning("No color set, for '%s' using fallback!" % name)
 		return material_color
 
 	while parser.read() == OK:

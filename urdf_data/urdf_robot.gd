@@ -121,4 +121,5 @@ func parse(parser):
 
 func parse_material(parser: XMLParser):
 	var material_name = parser.get_named_attribute_value_safe("name")
-	self.materials[material_name] = URDFMaterial.parse_material_color(parser, Color.PINK)
+	self.materials[material_name] = URDFMaterial.parse_material_color(
+		parser, material_name + " (global)", Color.PINK)

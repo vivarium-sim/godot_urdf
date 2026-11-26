@@ -27,7 +27,7 @@ func parse(parser: XMLParser):
 				"material":
 					self.material_name = parser.get_named_attribute_value_safe("name")
 					self.material_color = URDFMaterial.parse_material_color(
-						parser, Color.PINK)
+						parser, self.material_name, Color.PINK)
 				_:
 					push_error(
 						"[URDF] Unsupported node for Visual link: " % node_name)
