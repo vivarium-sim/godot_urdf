@@ -31,7 +31,7 @@ func parse(parser: XMLParser):
 				_:
 					parser.skip_section()
 					push_error(
-						"[URDF] Unsupported Tag in Link: " % node_type)
+						"[URDF] Unsupported Tag in Link: %s (%s)" % [node_name, node_type])
 		elif node_type == XMLParser.NODE_ELEMENT_END:
 			if node_name == "link":
 				return

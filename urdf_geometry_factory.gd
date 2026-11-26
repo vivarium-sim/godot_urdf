@@ -240,7 +240,8 @@ static func create_visuals(
 			material.albedo_color = color
 		else:
 			push_warning(
-				"Invalid color for %s, highlighting part in pink!" % link.name)
+				"Invalid color %s for %s, highlighting part in pink!" % [
+					visual.material_name, link.name])
 			material.albedo_color = Color.PINK
 
 		var gen = get_visual_callable(int(visual.type))

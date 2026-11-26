@@ -6,6 +6,8 @@ var _transform_cache: Dictionary[String, Transform3D] = {}
 var _joint_defs: Dictionary[String, Dictionary] = {}
 
 var links: Dictionary[String, Node3D] = {}
+# Frames (Marker3D) of URDF links
+var frames: Dictionary[String, Node3D] = {}
 
 @export var urdf_robot: URDFRobot
 @export var position_gain := 8.0
@@ -108,6 +110,7 @@ func to_godot(
 	_transform_cache.clear()
 	_joint_defs.clear()
 	links.clear()
+	frames.clear()
 
 	var groups = robot.group_fixed_to_dynamics()
 	for root in groups.keys():
@@ -139,6 +142,7 @@ func to_godot(
 			link_node.add_child(frame)
 			frame.owner = owner
 			frame.transform = offset
+			frames[member] = frame
 
 		# TODO: add up group inertias!
 
